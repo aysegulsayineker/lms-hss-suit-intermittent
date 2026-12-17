@@ -1,0 +1,26 @@
+# K1 Deney 1 - Renode script (nRF52840).
+# NOT TESTED in the build environment (Renode could not be built there).
+# The same firmware was validated in QEMU (Cortex-M4); see README.
+#
+# Usage (from the k1/ folder):
+#   renode -e '$elf=@fw/build/mldsa44_smallmem.elf; include @renode/k1_bench.resc'
+# The UART output (R,... lines) appears in the uart0 analyzer window and in
+# out/renode_uart.log.
+
+:name: K1 bench nRF52840
+using sysbus
+
+mach create "nrf52840"
+machine LoadPlatformDescription @platforms/cpus/nrf52840.repl
+# nrf52840.repl has no DWT; add one so the firmware's cycle counter works.
+machine LoadPlatformDescriptionFromString "dwt: Miscellaneous.DWT @ sysbus 0xE0001000 { frequency: 64000000 }"
+
+# Make virtual time track instructions 1:1 at 64 MHz (Renode is not cycle
+# accurate: CYCCNT and SysTick then count instructions, not real cycles).
+cpu PerformanceInMips 64
+
+showAnalyzer sysbus.uart0
+sysbus.uart0 CreateFileBackend @out/renode_uart.log true
+
+sysbus LoadELF $elf
+start
